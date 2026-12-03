@@ -21,7 +21,7 @@ if (!function_exists('app')) {
         /** @var Application $app */
         static $app = null;
         global $application;
-        if ($application && $application instanceof Application) {
+        if (isset($application) && $application instanceof Application) {
             $app = $application;
         } else
             throw new Exception("Erreur lors de la récupération de l'instance de l'application.", 1);

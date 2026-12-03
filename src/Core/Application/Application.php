@@ -112,6 +112,8 @@ abstract class Application implements ApplicationInterface
         ?string $basePath = null,
         array $config = []
     ) {
+        $GLOBALS['application'] = $this;
+
         $this->exceptionHandler = new ExceptionHandler(
             logger: null,
             views: null,
