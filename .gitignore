@@ -3,19 +3,14 @@
 .env.*
 **/.env
 **/.env.*
-*.local
-*.local.*
-.vscode/
-.idea/
-.fleet/
-.devcontainer/
 .ssh/
 .aws/
 .azure/
 .kube/
 .terraform/
-.docker/
-.history/
+.vscode/sftp.json
+.vscode/ftp.json
+.vscode/remote-ssh.json
 .htpasswd
 .netrc
 .npmrc
@@ -30,31 +25,11 @@ composer-auth.json
 dockerconfig.json
 .dockerconfigjson
 service-account.json
-**/credentials/
-**/secrets/
-**/certificates/
-**/certs/
-**/private-keys/
-**/keys/
-**/*secret*
-**/*credential*
-**/*password*
-**/*passwd*
-**/*private_key*
-**/*private-key*
-**/*access_token*
-**/*access-token*
-**/*api_key*
-**/*api-key*
-**/*apikey*
-/bootstrap/config/config.php
 **/config.local.php
-**/credentials.php
-**/secrets.php
 **/database.local.php
 **/mail.local.php
 
-# Private keys, certificates, and local databases
+# Private keys and local databases
 *.pem
 *.key
 *.p12
@@ -65,10 +40,6 @@ service-account.json
 *.keystore
 *.kdbx
 *.ppk
-*.pub
-*.crt
-*.cer
-*.der
 *.db
 *.sqlite
 *.sqlite3
