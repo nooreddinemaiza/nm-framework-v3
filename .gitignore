@@ -112,3 +112,4 @@ __tests__/
 /service-publisher-output/
 /tools/*.py
 /tools/**/*.py
+.gitignore
