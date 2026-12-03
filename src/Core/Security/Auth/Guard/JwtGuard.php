@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Core\Security\Auth\Guard;
+
+use Core\Http\Request;
+use Core\Security\Auth\AuthenticatableInterface;
+use Core\Security\Auth\GuardInterface;
+use Core\Security\Auth\Jwt\JwtManager;
+use Core\Security\Auth\UserProviderInterface;
+use Core\Security\Jwt\JwtException;
+
+final class JwtGuard implements GuardInterface
+{
+    private ?AuthenticatableInterface $user = null;
+
+    private bool $resolved = false;
+
+    public function __construct(
+        private readonly Request $request,
+        private readonly JwtManager $jwt,
+        private readonly UserProviderInterface $provider,
+    ) {
+    }
+
+    public function check(): bool
+    {
+        return $this->user() !== null;
+    }
+
+    public function user(): ?AuthenticatableInterface
+    {
+        if ($this->resolved) {
+            return $this->user;
+        }
+
+        $this->resolved = true;
+
+        $token = $this->bearerToken();
+
+        if ($token === null) {
+            return $this->user = null;
+        }
+
+        try {
+            $claims = $this->jwt->decode($token);
+        } catch (JwtException) {
+            return $this->user = null;
+        }
+
+        $identifier = $claims['sub'] ?? null;
+
+        if ($identifier === null) {
+            return $this->user = null;
+        }
+
+        return $this->user = $this->provider->retrieveById($identifier);
+    }
+
+    public function id(): int|string|null
+    {
+        return $this->user()?->getAuthIdentifier();
+    }
+
+    public function attempt(array $credentials): bool
+    {
+        $user = $this->provider->retrieveByCredentials($credentials);
+
+        if ($user === null || !$this->provider->validateCredentials($user, $credentials)) {
+            return false;
+        }
+
+        $this->login($user);
+
+        return true;
+    }
+
+    public function login(AuthenticatableInterface $user, bool $remember = false): void
+    {
+        $this->user = $user;
+        $this->resolved = true;
+        $this->request->setAttribute('jwt_user', $user);
+    }
+
+    /**
+     * Stateless : un JWT émis reste valide jusqu'à expiration, même après logout().
+     * Pour une vraie révocation, ajoutez une blacklist (cache/Redis) vérifiée dans user().
+     */
+    public function logout(): void
+    {
+        $this->user = null;
+        $this->resolved = true;
+    }
+
+    public function issueToken(AuthenticatableInterface $user, ?int $ttlSeconds = null): string
+    {
+        return $this->jwt->encode(['sub' => $user->getAuthIdentifier()], $ttlSeconds);
+    }
+
+    private function bearerToken(): ?string
+    {
+        $header = $this->request->header('Authorization');
+
+        if ($header !== null && str_starts_with($header, 'Bearer ')) {
+            return substr($header, 7);
+        }
+
+        return $this->request->query('api_token');
+    }
+}

@@ -1,0 +1,20 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/../bootstrap/autoload.php';
+
+use Core\Console\ConsoleApplication;
+
+/**
+ * Ce fichier est un squelette minimal : dans un vrai projet, c'est ici (ou dans un
+ * fichier requis juste après) que les commandes concrètes seraient enregistrées,
+ * typiquement via un ConsoleServiceProvider qui assemble Migrator/Seeder/Cache
+ * avec la vraie configuration du projet (connexion DB, liste des migrations...).
+ */
+$console = new ConsoleApplication();
+
+// Exemple : $console->register(new MigrateCommand($migrator, $migrations));
+
+exit($console->run(array_slice($argv, 1)));

@@ -1,0 +1,118 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+$consoleCommand = $argv[1] ?? null;
+if ($consoleCommand === 'queue:worker' && ini_set('pcre.jit', '0') === false) {
+    throw new RuntimeException('Impossible de désactiver PCRE JIT pour le worker Queue.');
+}
+
+require dirname(__DIR__) . '/src/Core/Autoload/Autoload.php';
+$registryConfigPath = ROOT_DIR . 'config/service_registry.php';
+$registryConfig = is_file($registryConfigPath) ? require $registryConfigPath : [];
+if (!is_array($registryConfig)) {
+    throw new RuntimeException('La configuration config/service_registry.php doit retourner un tableau.');
+}
+$application = new \App\Application(
+    basePath: ROOT_DIR,
+    config: ['service' => ['registry' => $registryConfig]],
+);
+$databaseServiceCommands = [
+    'service:enable',
+    'service:migrate',
+    'service:migrate:rollback',
+    'service:update',
+    'service:reinstall',
+    'queue:worker',
+];
+$installNeedsDatabase = $consoleCommand === 'service:install'
+    && (in_array('--migrate', $argv, true) || in_array('--enable', $argv, true));
+if (in_array($consoleCommand, $databaseServiceCommands, true) || $installNeedsDatabase) {
+    $application->call(new \Core\Bootstrap\DatabaseBootstrapper());
+}
+$application->call(new \Core\Bootstrap\ServiceRegistryBootstrapper());
+
+use App\Console\ConsoleAuthenticator;
+use App\Console\Commands\ConsoleCredentialsResetCommand;
+use App\Console\Commands\AppMaintenanceCommand;
+use App\Console\Commands\InstallationContinueCommand;
+use App\Console\Commands\InstallationInitCommand;
+use App\Console\Commands\InstallationStatusCommand;
+use App\Console\Commands\InstallationWebCommand;
+use App\Services\Installation\ConsoleCredentialsManager;
+use App\Services\Installation\InstallationInitializationManager;
+use App\Services\Installation\InstallationLock;
+use App\Services\Installation\InstallationService;
+use App\Services\Installation\InstallationThrottle;
+use Core\Config\Contracts\EnvironmentInterface;
+use Core\Console\ConsoleApplication;
+use Core\Console\Prompt;
+use Core\Filesystem\FileInterface;
+use Core\Logging\LoggerInterface;
+use Core\Services\Registry\CatalogManager;
+use Core\Services\Registry\IndependentServiceManager;
+use Core\Services\Registry\ServicePackageInstaller;
+use Core\Console\Commands\ServiceActivationCommand;
+use Core\Console\Commands\ServiceCatalogListCommand;
+use Core\Console\Commands\ServiceCatalogSyncCommand;
+use Core\Console\Commands\ServicePackageInstallCommand;
+use Core\Console\Commands\ServicePackageUpdateCommand;
+use Core\Console\Commands\ServicePackageRemoveCommand;
+use Core\Console\Commands\ServicePackageReinstallCommand;
+use App\Console\Commands\IndependentServiceMigrateCommand;
+use App\Console\Commands\IndependentServiceRollbackCommand;
+use App\Console\Commands\QueueLifecycleCommand;
+use App\Services\QueueProcessManager;
+
+$app = new ConsoleApplication();
+$prompt = new Prompt();
+$env = app()->get(EnvironmentInterface::class);
+$envFile = app()->get(FileInterface::class)->getPath('config', '.env');
+$logger = app()->get(LoggerInterface::class);
+$storage = ROOT_DIR . '/storage/framework';
+$creds = new ConsoleCredentialsManager($env, $logger);
+$throttle = new InstallationThrottle($storage . '/install_throttle.json', $logger);
+$lock = new InstallationLock($storage . '/install.lock');
+$installer = new InstallationService($env);
+$auth = new ConsoleAuthenticator($creds, $throttle, $prompt);
+
+$app->register(new InstallationInitCommand(new InstallationInitializationManager($env, $creds, $lock, $envFile, $logger), $env));
+$app->register(new InstallationContinueCommand($installer, $auth, $lock));
+$app->register(new InstallationWebCommand($installer, $creds, $lock));
+$app->register(new InstallationStatusCommand($installer));
+$app->register(new ConsoleCredentialsResetCommand($creds, $throttle, $lock, $prompt));
+$app->register(new AppMaintenanceCommand($env, $auth, $lock, $prompt, $logger));
+$app->register(new ServiceCatalogSyncCommand(app()->get(CatalogManager::class)));
+$app->register(new ServiceCatalogListCommand(
+    app()->get(CatalogManager::class),
+    app()->get(IndependentServiceManager::class)
+));
+$app->register(new ServicePackageInstallCommand(
+    app()->get(CatalogManager::class),
+    app()->get(ServicePackageInstaller::class),
+    app()->get(IndependentServiceManager::class),
+    $installer
+));
+$app->register(new ServicePackageUpdateCommand(
+    app()->get(CatalogManager::class),
+    app()->get(IndependentServiceManager::class),
+    app()->get(ServicePackageInstaller::class),
+    $installer
+));
+$app->register(new ServicePackageReinstallCommand(
+    app()->get(CatalogManager::class),
+    app()->get(IndependentServiceManager::class),
+    app()->get(ServicePackageInstaller::class),
+    $installer
+));
+$app->register(new ServicePackageRemoveCommand(app()->get(IndependentServiceManager::class)));
+$app->register(new IndependentServiceMigrateCommand($installer));
+$app->register(new IndependentServiceRollbackCommand($installer));
+$app->register(new ServiceActivationCommand(app()->get(IndependentServiceManager::class), true));
+$app->register(new ServiceActivationCommand(app()->get(IndependentServiceManager::class), false));
+$queueProcess = app()->get(QueueProcessManager::class);
+foreach (['queue:start', 'queue:status', 'queue:stop', 'queue:worker'] as $queueCommand) {
+    $app->register(new QueueLifecycleCommand($queueCommand, $queueProcess));
+}
+
+exit($app->run(array_slice($argv, 1)));

@@ -1,0 +1,34 @@
+[Unit]
+Description=Serveur WebSocket (framework)
+After=network.target mysql.service
+# Adaptez/retirez mysql.service selon votre base.
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/framework
+EnvironmentFile=/etc/realtime/ws.env
+ExecStart=/usr/bin/php -d display_errors=0 -d log_errors=1 -d memory_limit=256M /var/www/framework/bin/ws-server
+
+Restart=always
+RestartSec=2
+TimeoutStopSec=15
+KillSignal=SIGTERM
+
+# select() ne gère pas les descripteurs >= 1024 : on plafonne volontairement.
+LimitNOFILE=1024
+MemoryMax=300M
+
+# Durcissement
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/framework/storage
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

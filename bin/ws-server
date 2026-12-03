@@ -1,0 +1,137 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+use App\Controllers\Realtime\TicketManager;
+use Core\Realtime\AppWebSocketHandler;
+use Core\Realtime\Access\{DatabaseRuleRepository, RuleEngine, SubscriptionRevalidator, TableMembershipResolver};
+use Core\Realtime\{DatabaseEventLog, EventLogBridge, LogBroadcaster};
+use Core\WebSocket\{ChannelHub, ConnectionRegistry, WebSocketConfig};
+use Core\WebSocket\Server\StreamSelectServer;
+
+require __DIR__ . '/../src/Core/Autoload/Autoload.php';
+
+$timezone = env('APP_TIMEZONE', 'UTC');
+if (is_string($timezone) && in_array($timezone, timezone_identifiers_list(), true)) {
+    date_default_timezone_set($timezone);
+}
+
+$application = new \App\Application(
+    basePath: ROOT_DIR,
+);
+$application->call(new \Core\Bootstrap\DatabaseBootstrapper());
+$realtimeSettings = new \App\Services\WebsocketSettingsService(app()->environment());
+if (!$realtimeSettings->isEnabled()) {
+    throw new RuntimeException('Le serveur temps réel est désactivé (REALTIME_ON=false).');
+}
+if (!$realtimeSettings->isConfigured()) {
+    throw new RuntimeException('La configuration du serveur temps réel est incomplète ou invalide.');
+}
+$origins = array_filter(array_map('trim', explode(',', (string) env('REALTIME_ALLOWED_ORIGINS', env('APP_URL', 'https://127.0.0.1')))));
+$bind = env('REALTIME_BIND', 'tcp://127.0.0.1:8081');
+
+// --- Base de données et logger ----------------------------------------------------------
+$dbootstrapper = new \Core\Bootstrap\DatabaseBootstrapper();
+$container = app()->getContainer();
+$dbootstrapper->__invoke($container);
+
+$connection = $container->get('connection')->connection();
+$logger = app()->logger();
+
+// --- Temps réel -------------------------------------------------------------------------
+/**
+ * @var \Core\Security\RealtimeTicket $tickets
+ */
+$tickets = app()->get(\Core\Security\RealtimeTicket::class);
+$hub = new ChannelHub(maxChannelsPerConnection: 50);
+$registry = new ConnectionRegistry();
+
+$eventLog = new DatabaseEventLog($connection);
+$bridge = new EventLogBridge($eventLog, $hub);
+
+// --- Règles d'accès : table `realtime_channel_rules`, rechargée à chaud -----------------
+// Contrôle de la table toutes les 2 s (1 requête), rechargement complet si elle change
+// ou toutes les 60 s. Les dernières règles valides restent en vigueur si la base tombe.
+$engine = new RuleEngine(
+    ticket: new TicketManager,
+    repository: new DatabaseRuleRepository($connection),
+    logger: $logger,
+);
+// Résolveurs nommés : ce sont eux que les règles de la table référencent (subject_type = 'resolver').
+// Le SQL reste dans le code, jamais dans la table. Adaptez les noms de table/colonnes.
+$engine->registerResolver(
+    'group_resolver',
+    new TableMembershipResolver($connection, 'group_user', 'user_id', 'group_id')
+);
+$engine->registerResolver(
+    'role_resolver',
+    new TableMembershipResolver($connection, 'role_user', 'user_id', 'role_id')
+);
+// $engine->registerResolver('room_member', new TableMembershipResolver($connection, 'room_members', 'user_id', 'room_id'));
+// $engine->registerResolver('project_member', fn (string|int $userId, string $projectId, string $channel): bool => $projects->isMember($userId, (int) $projectId));
+
+$engine->refresh(force: true);   // charge les règles au démarrage (échoue si la base est inaccessible)
+
+// Revérifie les abonnements existants quand les règles changent, puis toutes les 60 s
+// (couvre les changements de données des résolveurs : membre retiré d'une room, etc.).
+$revalidator = new SubscriptionRevalidator($engine, $hub, $registry, interval: 60.0);
+
+// --- Boucle de service ------------------------------------------------------------------
+$purgeEvery = 3600;    // secondes entre deux purges du journal d'événements
+$purgeOlder = 86400;   // rétention : 24 h
+$lastPurgeAt = 0;
+$failures = 0;
+$server = null;
+
+$onTick = function () use (&$failures, &$server, &$lastPurgeAt, $bridge, $revalidator, $eventLog, $logger, $purgeEvery, $purgeOlder): void {
+    // 1. Diffusion des événements publiés par les autres processus.
+    try {
+        $bridge->pump();
+        $failures = 0;
+    } catch (Throwable $e) {
+        // Base injoignable trop longtemps : on s'arrête, systemd relancera le service.
+        if (++$failures >= 20) {
+            $server?->stop();
+        }
+        throw $e;   // journalisé par le serveur
+    }
+
+    // 2. Règles d'accès : rechargement à chaud + révocation des abonnements devenus interdits.
+    try {
+        $revalidator->tick();
+    } catch (Throwable $e) {
+        $logger->error('Revalidation des abonnements impossible : ' . $e->getMessage(), ['exception' => $e::class]);
+    }
+
+    // 3. Purge périodique du journal d'événements.
+    $now = time();
+    if ($now - $lastPurgeAt >= $purgeEvery) {
+        $lastPurgeAt = $now;   // on réessaiera à la prochaine échéance, pas à chaque tick
+        try {
+            $eventLog->purge($purgeOlder);
+        } catch (Throwable $e) {
+            $logger->error('Purge du journal temps réel impossible : ' . $e->getMessage(), ['exception' => $e::class]);
+        }
+    }
+};
+
+$server = new StreamSelectServer(
+    address: $bind,
+    handler: new AppWebSocketHandler($hub, $engine, new LogBroadcaster($eventLog)),
+    config: new WebSocketConfig(
+        allowedOrigins: $origins,
+        trustedProxies: ['127.0.0.1'],
+        maxConnections: 500,
+        maxConnectionsPerIp: 3,
+        maxMessageSize: 65536,
+        pingInterval: 30.0,
+        pongTimeout: 10.0,
+    ),
+    guard: $tickets->guard('ws'),
+    hub: $hub,
+    logger: $logger,
+    onTick: $onTick,
+    registry: $registry,
+);
+
+$server->run();

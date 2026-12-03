@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Core\Console\Commands;
+
+use Core\Console\Command;
+use Core\Console\Input;
+use Core\Console\Output;
+use Core\Services\Registry\CatalogManager;
+use Core\Services\Registry\IndependentServiceManager;
+use Core\Services\Registry\ServicePackageInstaller;
+use App\Services\Installation\InstallationService;
+
+final class ServicePackageUpdateCommand extends Command
+{
+    public function __construct(
+        private readonly CatalogManager $catalog,
+        private readonly IndependentServiceManager $services,
+        private readonly ServicePackageInstaller $installer,
+        private readonly InstallationService $installation,
+    ) {
+    }
+
+    public function getName(): string
+    {
+        return 'service:update';
+    }
+
+    public function getDescription(): string
+    {
+        return 'Mettre à niveau un service; options --force, --check-newer, --enable, --disable et --version=...';
+    }
+
+    public function handle(Input $input, Output $output): int
+    {
+        ServicePackageCommandSupport::assertActivationFlagsAreExclusive($input);
+        $id = ServicePackageCommandSupport::serviceId($input, $this->getName());
+        $manifest = ServicePackageCommandSupport::manifest($this->catalog, $input, $id);
+        $wasEnabled = $this->services->isEnabled($id);
+        if ($input->flag('disable') && $wasEnabled) {
+            $this->services->assertCanDisable($id);
+        }
+        $service = $this->installer->upgrade(
+            $manifest,
+            $this->services,
+            $input->flag('force'),
+            allowEnabled: true,
+        );
+        if ($service->components['migrations'] || $service->components['seeders']) {
+            $result = $this->installation->migrateIndependentService($id, allowEnabled: true);
+            $output->info(sprintf(
+                'Service [%s] préparé : %d migration(s), %d seeder(s).',
+                $id,
+                count($result['migrations']),
+                count($result['seeders'])
+            ));
+        }
+        if ($input->flag('enable') && !$wasEnabled) {
+            $this->services->enable($id);
+            $wasEnabled = true;
+        } elseif ($input->flag('disable') && $wasEnabled) {
+            $this->services->disable($id);
+            $wasEnabled = false;
+        }
+        $state = $wasEnabled ? 'activé' : 'désactivé';
+        $output->info("Service [{$service->id}] mis à niveau vers la version [{$service->version}] et {$state}.");
+
+        return 0;
+    }
+}

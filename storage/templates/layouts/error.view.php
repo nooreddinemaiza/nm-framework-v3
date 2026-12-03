@@ -1,0 +1,7 @@
+@style('css','tailwind.css')
+@script('js','main.js')
+@script('js','cdn.min.js', ['defer'=>'true'])
+@metaLink('icon', '/assets/image/favicon.ico', ['type'=>'image/x-icon'])
+@include('partials.html-head')
+@yield('content')
+@include('partials.html-foot')

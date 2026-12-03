@@ -1,0 +1,175 @@
+:is(body.public-views-v2, .public-views-v2) {
+    --public-bg: #ffffff;
+    --public-text: #1a1a18;
+    --public-surface: #f4f4f1;
+    --public-border: #deded8;
+    --public-muted: #5c5c57;
+    --public-accent: #a8321a;
+    --public-accent-hover: #872713;
+    --public-button: #a8321a;
+    --public-button-hover: #872713;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: var(--public-bg) !important;
+    color: var(--public-text) !important;
+    font-family: "Instrument Sans", system-ui, sans-serif !important;
+    font-variant-numeric: tabular-nums;
+}
+
+html.dark :is(body.public-views-v2, .public-views-v2) {
+    --public-bg: #141412;
+    --public-text: #eeeee8;
+    --public-surface: #1e1e1b;
+    --public-border: #34342f;
+    --public-muted: #aeaea6;
+    --public-accent: #f08a62;
+}
+
+:is(body.public-views-v2 > main[class*="bg-"], .public-views-v2.managed-page) {
+    background-color: var(--public-bg) !important;
+    color: var(--public-text);
+}
+
+:is(body.public-views-v2, .public-views-v2) [class*="bg-transparent"] {
+    background-color: transparent !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(h1, h2, h3, h4, h5, h6) {
+    font-family: Newsreader, Georgia, serif !important;
+    font-weight: 500 !important;
+    letter-spacing: normal !important;
+    line-height: 1.2 !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(.article-body, .article__body, [data-article-body], [class*="prose"]) {
+    font-family: Newsreader, Georgia, serif !important;
+    font-size: 1.125rem !important;
+    line-height: 2rem !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(.article-body, .article__body, [data-article-body], [class*="prose"]) blockquote {
+    border-color: var(--public-accent) !important;
+    border-inline-start-width: 2px !important;
+    padding-inline-start: 1rem;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    min-height: 2.75rem;
+    border: 1px solid var(--public-border) !important;
+    border-radius: 0.25rem !important;
+    background: transparent !important;
+    padding-inline: 0.75rem;
+    color: var(--public-text);
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(input, select, textarea)::placeholder {
+    color: var(--public-muted) !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(button[type="submit"], input[type="submit"], button[data-public-primary], a[data-public-primary]) {
+    min-height: 2.75rem;
+    border: 1px solid var(--public-accent) !important;
+    border-radius: 0.25rem !important;
+    background: var(--public-button) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    font-family: "Instrument Sans", system-ui, sans-serif !important;
+    font-weight: 600 !important;
+    transition-property: color, background-color, border-color !important;
+    transition-duration: 150ms !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(button[type="submit"], input[type="submit"], button[data-public-primary], a[data-public-primary]):hover {
+    background: var(--public-button-hover) !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) a:not([class*="bg-"]) {
+    color: var(--public-accent) !important;
+    text-underline-offset: 0.2em;
+}
+
+:is(body.public-views-v2, .public-views-v2) a[class*="bg-"]:not([class*="bg-transparent"]) {
+    border-radius: 0.25rem !important;
+    box-shadow: none !important;
+    transition: none !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) a[class*="bg-[#ff7a1a]"],
+:is(body.public-views-v2, .public-views-v2) a[data-quote-add-trigger],
+:is(body.public-views-v2, .public-views-v2) a[data-public-primary] {
+    border: 1px solid var(--public-accent) !important;
+    background: var(--public-button) !important;
+    color: #ffffff !important;
+    font-family: "Instrument Sans", system-ui, sans-serif !important;
+    font-weight: 600 !important;
+    transition-property: color, background-color, border-color !important;
+    transition-duration: 150ms !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) a[class*="bg-[#ff7a1a]"]:hover,
+:is(body.public-views-v2, .public-views-v2) a[data-quote-add-trigger]:hover,
+:is(body.public-views-v2, .public-views-v2) a[data-public-primary]:hover {
+    background: var(--public-button-hover) !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) [class*="rounded"] {
+    border-radius: 0.25rem !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) [class*="shadow"] {
+    box-shadow: none !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) [class*="transition"],
+:is(body.public-views-v2, .public-views-v2) [class*="animate-"] {
+    animation: none !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(a, button, article):hover {
+    transform: none !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(.shelf-sign, .page-shelf-sign) {
+    transform: none !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) article img {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(table, .article-body table, .article__body table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(th, td) {
+    border: 1px solid var(--public-border) !important;
+    padding: 0.6rem 0.75rem;
+    text-align: start;
+}
+
+:is(body.public-views-v2, .public-views-v2) :is(pre, code) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    border-radius: 0.25rem !important;
+    background: var(--public-surface) !important;
+    color: var(--public-text) !important;
+}
+
+:is(body.public-views-v2, .public-views-v2) :focus-visible {
+    outline: 2px solid currentColor !important;
+    outline-offset: 4px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(body.public-views-v2, .public-views-v2) *,
+    :is(body.public-views-v2, .public-views-v2) *::before,
+    :is(body.public-views-v2, .public-views-v2) *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}
