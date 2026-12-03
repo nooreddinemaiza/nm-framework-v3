@@ -16,7 +16,6 @@
 .terraform/
 .docker/
 .history/
-.htaccess
 .htpasswd
 .netrc
 .npmrc
