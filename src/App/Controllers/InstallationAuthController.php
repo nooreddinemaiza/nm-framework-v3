@@ -28,7 +28,12 @@ final class InstallationAuthController extends Controller
 
     public function loginView(): Response
     {
-        $this->guard();
+        if (!$this->access->canAuthenticate()) {
+            throw new NotFoundHttpException();
+        }
+        if (!$this->access->hasLoginTrigger()) {
+            return $this->redirect('/?stat=install');
+        }
         if ($this->access->isAuthorized()) {
             return $this->redirect('/install');
         }
