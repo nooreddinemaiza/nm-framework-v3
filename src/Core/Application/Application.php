@@ -155,14 +155,16 @@ abstract class Application implements ApplicationInterface
     {
         return $this->debug;
     }
-    public function autoSetDebug()
+    public function autoSetDebug(): void
     {
-        if ($this->config('app.env') === 'production')
+        if (!$this->environment()->getBool('APP_INSTALLED', false)) {
+            $debug = true;
+        } elseif ($this->config('app.env') === 'production') {
             $debug = false;
-        else {
+        } else {
             $debug = $this->getConfig()->getBool('app.debug', false);
         }
-        $this->exceptionHandler->setDebug($debug);
+
         $this->setDebug($debug);
     }
     public function loggerPath(): string

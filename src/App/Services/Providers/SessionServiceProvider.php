@@ -40,7 +40,9 @@ final class SessionServiceProvider extends AbstractServiceProvider
             $env = $this->get('env');
 
             $name = Str::toSessionName((string) $env->get('APP_NAME', 'APP'));
-            $isProduction = strtolower((string) $env->get('APP_ENV', 'production')) === 'production';
+            $appUrl = trim((string) $env->get('APP_URL', ''));
+            $scheme = parse_url($appUrl, PHP_URL_SCHEME);
+            $secureCookie = is_string($scheme) && strtolower($scheme) === 'https';
             $idleTimeout = (int) $env->get('SESSION_IDLE_TIMEOUT', 1800);
 
             // --- Durcissement PHP : doit être posé AVANT session_start() ---
@@ -63,7 +65,7 @@ final class SessionServiceProvider extends AbstractServiceProvider
                 'lifetime' => (int) $env->get('SESSION_LIFETIME', 3600),
                 'idle_timeout' => $idleTimeout,
                 'domain' => $env->get('SESSION_DOMAIN', ''),
-                'secure' => (bool) $env->get('SESSION_SECURE_COOKIE', $isProduction),
+                'secure' => (bool) $env->get('SESSION_SECURE_COOKIE', $secureCookie),
                 'samesite' => $env->get('SESSION_SAME_SITE', 'Lax'),
             ]);
 
