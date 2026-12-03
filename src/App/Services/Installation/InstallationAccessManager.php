@@ -54,13 +54,22 @@ final class InstallationAccessManager
     /** À appeler sur `/` : renvoie l'URL propre du formulaire si `?stat=install` et conditions réunies. */
     public function loginRedirectFor(Request $request): ?string
     {
-        if ($request->query('stat') !== 'install' || !$this->canAuthenticate()) {
+        if ($request->query('stat') !== 'install' || !$this->startLogin()) {
             return null;
+        }
+
+        return '/install/login';
+    }
+
+    public function startLogin(): bool
+    {
+        if (!$this->canAuthenticate()) {
+            return false;
         }
 
         $this->session->setTemp(self::LOGIN_TRIGGER_KEY, true, self::LOGIN_TRIGGER_TIMEOUT);
 
-        return '/install/login';
+        return true;
     }
 
     public function hasLoginTrigger(): bool
