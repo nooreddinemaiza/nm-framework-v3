@@ -85,7 +85,7 @@
             const transitionTime = 320;
 
             reserved.add(nextIndex);
-            card.classList.add('is-changing');
+            card.classList.add('opacity-0', 'translate-y-1');
 
             window.setTimeout(() => {
                 visible.delete(previousIndex);
@@ -97,7 +97,7 @@
                 card.querySelector('[data-service-label]').textContent = nextService.label;
                 card.querySelector('[data-service-title]').textContent = nextService.title;
                 card.querySelector('[data-service-description]').textContent = nextService.description;
-                card.classList.remove('is-changing');
+                card.classList.remove('opacity-0', 'translate-y-1');
                 rotateCard(card);
             }, transitionTime);
         }, delay + Math.random() * 2400);

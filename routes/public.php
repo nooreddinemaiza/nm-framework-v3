@@ -11,9 +11,13 @@ $factory = app()->viewFactory();
 // ------------------------------------------------------------------
 // Accueil public
 // ------------------------------------------------------------------
-$router->get('/', fn() => $factory->render('home', [
-    'appInstalled' => app()->environment()->getBool('APP_INSTALLED', false),
-]));
+$router->get('/', function () use ($factory) {
+    $factory->share('public_view_theme_v2', false);
+
+    return $factory->render('home', [
+        'appInstalled' => app()->environment()->getBool('APP_INSTALLED', false),
+    ]);
+});
 $router->get(
     '/documentation/installation',
     fn(): \Core\Http\Response => new \Core\Http\Response($factory->render('installation'))
