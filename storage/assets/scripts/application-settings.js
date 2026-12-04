@@ -26,7 +26,6 @@ document.addEventListener('alpine:init', () => {
             session_secure_cookie: false,
             session_domain: '',
             public_views_version: 'v2',
-            public_registration_enabled: false,
         },
         /** Valeurs enregistrées : servent à détecter les changements sensibles. */
         stored: { url: '', environment: '' },
@@ -111,7 +110,6 @@ document.addEventListener('alpine:init', () => {
                 session_secure_cookie: f.session_secure_cookie ? 'true' : 'false',
                 session_domain: f.session_domain.trim(),
                 public_views_version: f.public_views_version,
-                public_registration_enabled: f.public_registration_enabled ? 'true' : 'false',
             };
         },
 

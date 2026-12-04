@@ -48,9 +48,6 @@ document.addEventListener('alpine:init', () => {
         appRoles: [],
         currentUserId: null,
         csrfToken: '',
-        publicRegistrationGroups: [],
-        publicRegistrationGroupId: 0,
-        publicRegistrationSaving: false,
         _listRequest: null,
         _memberRequest: null,
         _userRequest: null,
@@ -64,8 +61,6 @@ document.addEventListener('alpine:init', () => {
             this.appRoles = JSON.parse(element.dataset.appRoles || '[]');
             this.currentUserId = Number(element.dataset.currentUserId || 0);
             this.csrfToken = element.dataset.csrf || '';
-            this.publicRegistrationGroups = JSON.parse(element.dataset.publicRegistrationGroups || '[]');
-            this.publicRegistrationGroupId = Number(element.dataset.publicRegistrationGroupId || 0);
             const pagination = JSON.parse(element.dataset.pagination || '{}');
             this.currentPage = Number(pagination.current_page || 1);
             this.totalPages = Number(pagination.last_page || 1);
@@ -732,25 +727,6 @@ document.addEventListener('alpine:init', () => {
                     return { success: false, sessionExpired: true };
                 }
                 throw error;
-            }
-        },
-        async savePublicRegistrationGroup() {
-            if (this.publicRegistrationSaving) return;
-            this.publicRegistrationSaving = true;
-            try {
-                const result = await this.requestJson('/dashboard/groups/public-registration-group', {
-                    csrf_token: this.csrfToken,
-                    group_id: Number(this.publicRegistrationGroupId),
-                });
-                if (!result.success) {
-                    this.showError(result.errors || result.error || 'Impossible d’enregistrer le groupe d’inscription.');
-                    return;
-                }
-                Toaster.success(result.message || 'Groupe d’inscription enregistré.');
-            } catch (error) {
-                if (!error.notified) this.showError(error.message);
-            } finally {
-                this.publicRegistrationSaving = false;
             }
         },
         showError(errors) {

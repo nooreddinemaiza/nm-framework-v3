@@ -33,15 +33,20 @@ final class PublicRegistrationGroupSettingsService
 
     public function save(int $groupId): void
     {
+        $this->saveConfiguration(
+            $groupId,
+            $this->environment->getBool('PUBLIC_REGISTRATION_ENABLED', false),
+        );
+    }
+
+    public function saveConfiguration(int $groupId, bool $enabled): void
+    {
         $errors = [];
         $group = $groupId > 0 ? Group::find($groupId) : null;
 
         if ($groupId < 0 || ($groupId > 0 && $group === null)) {
             $errors['group_id'] = 'Sélectionnez un groupe valide.';
-        } elseif (
-            $this->environment->getBool('PUBLIC_REGISTRATION_ENABLED', false)
-            && $groupId === 0
-        ) {
+        } elseif ($enabled && $groupId === 0) {
             $errors['group_id'] = 'L’inscription publique est activée : un groupe doit être sélectionné.';
         }
 
@@ -51,10 +56,31 @@ final class PublicRegistrationGroupSettingsService
 
         $saved = $this->environment->merge([
             'PUBLIC_REGISTRATION_GROUP_ID' => (string) $groupId,
+            'PUBLIC_REGISTRATION_ENABLED' => $enabled ? 'true' : 'false',
         ])->save();
 
         if (!$saved) {
-            throw new FailedProcessingException('Impossible d’enregistrer le groupe d’inscription publique.');
+            throw new FailedProcessingException('Impossible d’enregistrer les paramètres d’inscription publique.');
+        }
+    }
+
+    public function setEnabled(bool $enabled): void
+    {
+        if ($enabled) {
+            $groupId = (int) $this->environment->get('PUBLIC_REGISTRATION_GROUP_ID', 0);
+            if ($groupId <= 0 || Group::find($groupId) === null) {
+                throw new InputErrorException(errors: [
+                    'enabled' => 'Choisissez d’abord un groupe valide dans la gestion des groupes.',
+                ]);
+            }
+        }
+
+        $saved = $this->environment->merge([
+            'PUBLIC_REGISTRATION_ENABLED' => $enabled ? 'true' : 'false',
+        ])->save();
+
+        if (!$saved) {
+            throw new FailedProcessingException('Impossible d’enregistrer le réglage de l’inscription publique.');
         }
     }
 

@@ -122,8 +122,59 @@ $switch = static function (string $name, string $title, string $help) use ($erro
                 </div>
             </div>
 
+            <?php if (is_array($application_logo_feedback ?? null)): ?>
+                <?php
+                $logoFeedbackMessage = (string) (
+                    $application_logo_feedback['success']
+                    ?? $application_logo_feedback['error']
+                    ?? ''
+                );
+                $logoFeedbackIsError = isset($application_logo_feedback['error']);
+                ?>
+                <?php if ($logoFeedbackMessage !== ''): ?>
+                    <p role="<?= $logoFeedbackIsError ? 'alert' : 'status' ?>"
+                        class="mb-5 rounded-lg border p-3 text-sm <?= $logoFeedbackIsError
+                            ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-100'
+                            : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100' ?>">
+                        <?= $esc($logoFeedbackMessage) ?>
+                    </p>
+                <?php endif ?>
+            <?php endif ?>
+
             <div class="grid gap-6 lg:grid-cols-3">
                 <div class="space-y-6 lg:col-span-2">
+
+                    <x-container title="Logo de l’application" reduiceable :scrollable="false"
+                        :class="$card" size="xxl" :padded="false">
+                        <form method="post" action="/dashboard/settings/application/logo" enctype="multipart/form-data"
+                            class="space-y-4 p-6">
+                            <input type="hidden" name="csrf_token"
+                                value="<?= $esc((string) ($csrf_token ?? '')) ?>">
+                            <div class="flex items-center gap-4">
+                                <div
+                                    class="grid h-20 w-20 place-items-center overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+                                    <img src="<?= $esc((string) ($application_logo ?? '/assets/image/logo.png')) ?>"
+                                        alt="Logo actuel de l’application" class="max-h-full max-w-full object-contain">
+                                </div>
+                                <p class="max-w-xl text-sm text-gray-600 dark:text-gray-400">
+                                    Ce logo est utilisé dans la navigation du site et du tableau de bord. Formats :
+                                    JPG, PNG, GIF ou WebP, jusqu’à 5 Mo.
+                                </p>
+                            </div>
+                            <x-file-upload name="logo" id="application-logo-upload" label="Nouvelle image du logo"
+                                :multiple="false" accept="image/*" :maxSize="5"
+                                :allowed-extensions="['.jpg', '.jpeg', '.png', '.gif', '.webp']"
+                                preview="true" required="true"
+                                :currentImage="$application_logo ?? '/assets/image/logo.png'" :compact="true" />
+                            <div class="flex justify-end">
+                                <button type="submit"
+                                    class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:bg-indigo-500 dark:hover:bg-indigo-400">
+                                    <i class="fa-solid fa-image"></i>
+                                    Mettre à jour le logo
+                                </button>
+                            </div>
+                        </form>
+                    </x-container>
 
                     <form @submit.prevent="$store.application.save()">
                         <!-- Identité -->
@@ -195,12 +246,6 @@ $switch = static function (string $name, string $title, string $help) use ($erro
                                     </p>
                                 </div>
 
-                                <div class="sm:col-span-2">
-                                    <?php $switch('public_registration_enabled', 'Inscription publique', "Autorise la création directe d'un compte depuis la vue publique.") ?>
-                                    <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                                        Le groupe associé se configure dans la gestion des groupes.
-                                    </p>
-                                </div>
                             </div>
                         </x-container>
                         <!-- Session -->

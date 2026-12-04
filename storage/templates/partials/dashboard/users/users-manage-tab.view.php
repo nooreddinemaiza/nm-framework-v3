@@ -1,6 +1,7 @@
 <div x-show="!$store.users.loading">
     <x-modal title="Modifier les permissions" :passed="!in_array('permissions.manage',$admin_permissions)"
-        open="permissionModal" store="$store.users" size="xxl" :closable="true" style="z-index: 820;" id="permissions-modal">
+        open="permissionModal" store="$store.users" size="xxl" :closable="true" style="z-index: 820;"
+        id="permissions-modal">
         <?php
         $allPermissionIds = [];
         foreach ($permissions as $groupItems) {
@@ -40,7 +41,8 @@
                         class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
                         Les permissions marquées « Super-admin uniquement » sont réservées au rôle super-admin et ne
                         peuvent pas être accordées à un utilisateur.
-                        Les droits marqués « Un seul administrateur » ne peuvent être accordés qu’à un compte administrateur non super-admin, et à un seul compte à la fois.
+                        Les droits marqués « Un seul administrateur » ne peuvent être accordés qu’à un compte
+                        administrateur non super-admin, et à un seul compte à la fois.
                     </div>
                     <label
                         class="my-1 flex cursor-pointer items-center gap-2 px-1 text-sm font-medium text-gray-700 dark:text-gray-200">
@@ -169,6 +171,15 @@
     @inlineScript("const roles = ".html_entity_decode(json_encode($authorized_roles ?? [])))
     <x-container :reduiceable=" true" size="xxl" title="" class="my-1">
         <x-slot:actions>
+
+            <?php if (!empty($can_manage_public_registration_group)): ?>
+                @include("partials.dashboard.public-registration-settings", [
+                'public_registration_settings' => $public_registration_settings,
+                'can_manage_public_registration_group' => $can_manage_public_registration_group,
+                'can_manage_public_registration' => $can_manage_public_registration,
+                'return_to' => 'users',
+                ])
+            <?php endif; ?>
             @if($can_view_user_groups && $group_management_groups)
             <label class="flex flex-col gap-1 text-sm font-medium text-gray-700 dark:text-gray-200">
                 <select x-model="$store.users.filters.groupId"
@@ -226,19 +237,18 @@
     </x-container>
     <x-table id="users-table" variant="plain" store="users" store-rows-key="list" store-total-key="totalItems"
         store-loading-key="loading" store-query-method="query" store-autoload :columns="$userColumns" sortable
-        selectable sticky-header max-height="60vh" responsive="stack" stack-below="md"
-        :page-size="5" :page-sizes="[5, 10, 25, 50, 100]"
-        empty-message="Aucun utilisateur" no-results-message="Aucun résultat trouvé">
+        selectable sticky-header max-height="60vh" responsive="stack" stack-below="md" :page-size="5"
+        :page-sizes="[5, 10, 25, 50, 100]" empty-message="Aucun utilisateur" no-results-message="Aucun résultat trouvé">
         <x-slot:bulk>
             <x-button :passed="!$canNotify" parent_class="mr-1" label="Notifier la sélection" class="submit"
-                type="button"
-                :attributes="['@click' => '$store.users.notify(\'selection\',selectedRows.map(r=>r.id))']"
+                type="button" :attributes="['@click' => '$store.users.notify(\'selection\',selectedRows.map(r=>r.id))']"
                 :icon="['name' => 'notification']" />
         </x-slot:bulk>
         <x-slot:cell-name>
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
-                    <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" x-text="row.name"></span>
+                    <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100"
+                        x-text="row.name"></span>
                     <span class="w-2 h-2 rounded-full shrink-0"
                         :class="row.is_online ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'"
                         :title="row.is_online ? 'En ligne' : 'Hors ligne'"></span>
@@ -257,9 +267,7 @@
 
         <x-slot:cell-role>
             @if($canAssignRole)
-            <select
-                x-model="row.role_slug"
-                @change="$store.users.toggleRole(row, $event.target.value)"
+            <select x-model="row.role_slug" @change="$store.users.toggleRole(row, $event.target.value)"
                 class="cursor-pointer rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
                 {{-- Option "Non assigné" : uniquement si la ligne n'a pas de rôle --}}
                 <template x-if="row.role_slug === null || row.role_slug === ''">
@@ -310,7 +318,8 @@
             <div class="flex items-center justify-end gap-1">
                 <x-button :passed="!in_array('conversations.start', $perms, true)" title="Message" label=""
                     class="cursor-pointer rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-                    type="button" click="$store.users.messageMember(row);" :icon="['name' => 'chat-bubble-left-right']" />
+                    type="button" click="$store.users.messageMember(row);"
+                    :icon="['name' => 'chat-bubble-left-right']" />
 
                 <x-button :passed="!in_array('users.view', $perms, true)" title="Voir" label=""
                     class="cursor-pointer rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
@@ -366,8 +375,7 @@
                             <x-button title="Modifier" label="Modifier"
                                 class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
                                 type="button" click="$store.users.editUser(row);" :icon="['name' => 'edit']" />
-                            <button x-show="!row.email_verified_at" type="button"
-                                @click="$store.users.verifyEmail(row)"
+                            <button x-show="!row.email_verified_at" type="button" @click="$store.users.verifyEmail(row)"
                                 class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20">
                                 Vérifier l’adresse après contrôle
                             </button>
@@ -376,13 +384,12 @@
                             @if($canNotify)
                             <x-button title="Notifier" label="Notifier"
                                 class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
-                                type="button" click="$store.users.notify(row);"
-                                :icon="['name' => 'notification']" />
+                                type="button" click="$store.users.notify(row);" :icon="['name' => 'notification']" />
                             @endif
-                            <x-button :passed="!in_array('conversations.start', $perms, true)" title="Message" label="Message"
+                            <x-button :passed="!in_array('conversations.start', $perms, true)" title="Message"
+                                label="Message"
                                 class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm text-gray-700 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
-                                type="button" click="$store.users.messageMember(row);"
-                                icon="chat-bubble-left-right" />
+                                type="button" click="$store.users.messageMember(row);" icon="chat-bubble-left-right" />
                             @if($canPerms)
                             <x-button title="Modifier les permissions" label="Permissions"
                                 class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
@@ -393,8 +400,7 @@
                             @if($canGroups)
                             <x-button title="Gérer les groupes" label="Gérer les groupes"
                                 class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm text-violet-600 transition-colors hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-900/20"
-                                type="button" click="$store.users.openUserGroups(row);"
-                                :icon="['name' => 'users']" />
+                                type="button" click="$store.users.openUserGroups(row);" :icon="['name' => 'users']" />
                             @endif
 
                             @if($canLogout)
@@ -423,8 +429,7 @@
     @if($can_view_user_groups)
     <div x-show="$store.users.userGroupsModal" x-cloak x-transition.opacity
         class="fixed inset-0 flex items-center justify-center bg-black/50 px-4 py-6 backdrop-blur-sm"
-        @click.self="$store.users.userGroupsModal = false"
-        @keydown.escape.window="$store.users.userGroupsModal = false"
+        @click.self="$store.users.userGroupsModal = false" @keydown.escape.window="$store.users.userGroupsModal = false"
         style="z-index: 820;">
         <section
             class="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden  border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-800">

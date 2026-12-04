@@ -1,5 +1,6 @@
 <?php
 $publicNav = \App\Helpers\NavbarFactory::publicNavbar($active ?? '', $elements ?? true);
+$applicationLogo = app()->get(\App\Services\Settings\ApplicationSettingsService::class)->logoUrl();
 ?>
 @script('js', 'api-client.js')
 @if($publicNav['cart_enabled'])
@@ -17,7 +18,8 @@ $publicNav = \App\Helpers\NavbarFactory::publicNavbar($active ?? '', $elements ?
                 <div class="flex min-w-0 items-center gap-1 sm:gap-2">
                     <a href="/"
                         class="inline-flex min-h-11 min-w-0 items-center gap-2 font-extrabold text-[#10302c] dark:text-[#cfe8dc]">
-                        <img src="/assets/image/logo.png" alt="Logo" class="h-6 w-auto object-contain sm:h-7">
+                        <img src="<?= htmlspecialchars($applicationLogo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                            alt="Logo" class="h-6 w-auto object-contain sm:h-7">
                         <span
                             class="min-w-0 truncate"><?= htmlspecialchars($appName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                     </a>

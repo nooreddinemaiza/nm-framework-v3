@@ -22,9 +22,9 @@ interface GrammarInterface
     /**
      * Échappe un identifiant (table ou colonne) selon la convention du dialecte.
      * Supporte la notation "table.colonne" en échappant chaque segment séparément.
-     * Les expressions complexes (fonctions, alias "AS", opérations arithmétiques,
-     * CASE ...) sont déjà validées en amont par SqlValidator et sont laissées
-     * telles quelles (elles ne sont pas des identifiants simples à échapper).
+     * Les alias simples et les identifiants qualifiés sont échappés par segment.
+     * Les expressions complexes (fonctions, opérations arithmétiques, CASE ...)
+     * sont validées en amont par SqlValidator et restent intactes.
      */
     public function wrapIdentifier(string $identifier): string;
 

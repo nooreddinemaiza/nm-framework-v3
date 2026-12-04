@@ -21,29 +21,24 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
 ?>
 <section x-cloak x-data x-init="$store.groupManagement.initialize($el)" data-groups="<?= $safeJson($groups) ?>"
     data-filters="<?= $safeJson($filters) ?>" data-pagination="<?= $safeJson($pagination) ?>"
-    data-csrf="<?= $escape($csrf_token) ?>"
-    data-capabilities="<?= $safeJson([
-                            'create' => $canCreate,
-                            'edit' => $canEdit,
-                            'delete' => $canDelete,
-                            'setAdmin' => $canSetAdmin,
-                            'setMember' => $canSetMember,
-                            'managePermissions' => $canManagePermissions,
-                            'sendNotification' => $canSendNotification,
-                            'invite' => $canInvite,
-                            'updateImage' => $canUpdateImage,
-                            'superAdmin' => $isSuperAdmin,
-                        ]) ?>"
-    data-app-roles="<?= $safeJson(array_map(static fn($role): array => [
-                        'id' => (int) $role->getKey(),
-                        'name' => (string) $role->getAttribute('name'),
-                        'slug' => (string) $role->getAttribute('slug'),
-                        'level' => (int) $role->getAttribute('level'),
-                    ], $appRoles)) ?>"
-    data-permission-grantable-ids="<?= $safeJson($groupPermissionGrantableIds) ?>"
+    data-csrf="<?= $escape($csrf_token) ?>" data-capabilities="<?= $safeJson([
+          'create' => $canCreate,
+          'edit' => $canEdit,
+          'delete' => $canDelete,
+          'setAdmin' => $canSetAdmin,
+          'setMember' => $canSetMember,
+          'managePermissions' => $canManagePermissions,
+          'sendNotification' => $canSendNotification,
+          'invite' => $canInvite,
+          'updateImage' => $canUpdateImage,
+          'superAdmin' => $isSuperAdmin,
+      ]) ?>" data-app-roles="<?= $safeJson(array_map(static fn($role): array => [
+           'id' => (int) $role->getKey(),
+           'name' => (string) $role->getAttribute('name'),
+           'slug' => (string) $role->getAttribute('slug'),
+           'level' => (int) $role->getAttribute('level'),
+       ], $appRoles)) ?>" data-permission-grantable-ids="<?= $safeJson($groupPermissionGrantableIds) ?>"
     data-reserved-permission-ids="<?= $safeJson($reservedGroupPermissionIds) ?>"
-    data-public-registration-groups="<?= $safeJson($publicRegistrationSettings['groups']) ?>"
-    data-public-registration-group-id="<?= (int) $publicRegistrationSettings['group_id'] ?>"
     data-current-user-id="<?= (int) $currentUserId ?>" class="mx-auto max-w-7xl space-y-5 px-2 pb-6 sm:px-4 lg:px-6">
     <?php if (
         !$canCreate
@@ -69,50 +64,33 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
     $hasNonDestructive = $canManagePermissions || $canMembers || $canInviteLink || $canUpdateImage || $canEdit;
     $hasActions = $hasNonDestructive || $canDelete;
     $menuItemClass = 'flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm transition-colors';
+    $groupToasts = array_map(
+        static fn(string $message): array => ['message' => $message],
+        $messages
+    );
     ?>
 
-    <?php if ($canManagePublicRegistrationGroup): ?>
-        <x-container :reduiceable="false" size="xxl" title="Groupe d’inscription publique" class="my-1">
-            <div class="space-y-4">
-                <p class="text-sm text-slate-600 dark:text-slate-300">
-                    Les nouveaux comptes créés par l’inscription publique seront ajoutés à ce groupe.
-                    <?php if ($publicRegistrationSettings['enabled']): ?>
-                        <span class="font-medium text-emerald-700 dark:text-emerald-300">L’inscription publique est activée.</span>
-                    <?php else: ?>
-                        <span class="font-medium text-slate-500 dark:text-slate-400">L’inscription publique est désactivée.</span>
-                    <?php endif; ?>
-                </p>
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <label class="flex-1 text-sm font-medium text-slate-700 dark:text-slate-200">
-                        Groupe
-                        <select x-model.number="$store.groupManagement.publicRegistrationGroupId"
-                            class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800">
-                            <option value="0">Aucun groupe sélectionné</option>
-                            <template x-for="group in $store.groupManagement.publicRegistrationGroups" :key="group.id">
-                                <option :value="Number(group.id)" x-text="group.name"></option>
-                            </template>
-                        </select>
-                    </label>
-                    <button type="button" @click="$store.groupManagement.savePublicRegistrationGroup()"
-                        :disabled="$store.groupManagement.publicRegistrationSaving"
-                        class="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50">
-                        <span x-show="!$store.groupManagement.publicRegistrationSaving">Enregistrer</span>
-                        <span x-show="$store.groupManagement.publicRegistrationSaving"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Enregistrement…</span>
-                    </button>
-                </div>
-            </div>
-        </x-container>
+    <?php if ($messages): ?>
+        <x-toast :messages="$groupToasts" :variant="$variant[0] ?? 'success'" duration="3000" position="bottom-right" />
     <?php endif; ?>
 
     <x-container :reduiceable="false" size="xxl" title="" class="my-1">
         <x-slot:actions>
+            <?php if ($canManagePublicRegistrationGroup): ?>
+                @include("partials.dashboard.public-registration-settings", [
+                'public_registration_settings' => $publicRegistrationSettings,
+                'can_manage_public_registration_group' => $canManagePublicRegistrationGroup,
+                'can_manage_public_registration' => $isSuperAdmin,
+                'return_to' => 'groups',
+                ])
+            <?php endif; ?>
             <x-input name="search" type="search" placeholder="Nom, identifiant ou description" :attributes="['x-model' => '$store.groupManagement.filters.q',
                 '@input.debounce.400ms' => '$store.groupManagement.applyFilters()']" />
             <x-button :passed="!$canCreate" parent_class="mr-1" label="Nouveau" class="add" type="button"
                 click="$store.groupManagement.new()" icon="<i class='fa-solid fa-plus text-[11px]'></i>" />
             {{--<x-button :passed="!$canInviteLink" parent_class="mr-1" title="Gérer les invitations et demandes"
-                label="Modération" class="delete" type="button"
-                click="$store.groupInvitations.openFor()" icon="shield" />--}}
+                label="Modération" class="delete" type="button" click="$store.groupInvitations.openFor()"
+                icon="shield" />--}}
             <x-button parent_class="mr-1" label="Actualiser" class="link" type="button"
                 loadingExpr="$store.groupManagement.loading" click="$store.groupManagement.load();" />
         </x-slot:actions>
@@ -138,9 +116,11 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <div class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" x-text="row.name"></div>
+                            <div class="truncate text-sm font-medium text-gray-900 dark:text-gray-100"
+                                x-text="row.name"></div>
                             <template x-if="row.pending_requests > 0">
-                                <span @click="$store.groupInvitations.open(row); $store.groupInvitations.tab = 'requests'"
+                                <span
+                                    @click="$store.groupInvitations.open(row); $store.groupInvitations.tab = 'requests'"
                                     class="cursor-pointer inline-flex items-center gap-1 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white"
                                     :title="row.pending_requests + ' demande(s) d’adhésion en attente'">
                                     <i class="fa-solid fa-user-clock text-[9px]"></i>
@@ -745,7 +725,8 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
         </form>
     </x-modal>
 
-    <x-modal id="group-invites" title="Invitations et demandes d’adhésion" open="isOpen" store="$store.groupInvitations" size="xl">
+    <x-modal id="group-invites" title="Invitations et demandes d’adhésion" open="isOpen" store="$store.groupInvitations"
+        size="xl">
         <div x-data="{ get s() { return $store.groupInvitations } }" class="space-y-4">
 
             <!-- ═════════ Onglets ═════════ -->
@@ -785,7 +766,8 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                             <span>Lien créé. Copiez-le ou partagez son code QR maintenant.</span>
                         </p>
                         <div class="flex gap-2">
-                            <input type="text" readonly :value="s.createdLink" @focus="$el.select()" aria-label="Lien d’invitation"
+                            <input type="text" readonly :value="s.createdLink" @focus="$el.select()"
+                                aria-label="Lien d’invitation"
                                 class="min-w-0 flex-1 rounded-lg border border-emerald-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 dark:border-emerald-500/30 dark:bg-slate-900 dark:text-slate-100">
                             <button type="button" @click="s.copy(s.createdLink)"
                                 class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700">
@@ -793,13 +775,15 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                                 <span x-text="s.copied ? 'Copié' : 'Copier'"></span>
                             </button>
                         </div>
-                        <div class="flex items-center justify-between gap-2 text-xs text-emerald-800 dark:text-emerald-300">
+                        <div
+                            class="flex items-center justify-between gap-2 text-xs text-emerald-800 dark:text-emerald-300">
                             <span x-text="'Expire ' + s.relative(s.createdExpiry)"></span>
                             <button type="button" @click="s.createdLink = null; s.createdQrCode = null"
                                 class="font-medium underline-offset-2 hover:underline">Masquer</button>
                         </div>
                     </div>
-                    <div x-show="s.createdQrCode || s.qrDownloaded" class="flex shrink-0 items-center gap-3 rounded-xl border border-emerald-200 bg-white p-3 dark:border-emerald-500/30 dark:bg-slate-900">
+                    <div x-show="s.createdQrCode || s.qrDownloaded"
+                        class="flex shrink-0 items-center gap-3 rounded-xl border border-emerald-200 bg-white p-3 dark:border-emerald-500/30 dark:bg-slate-900">
                         <img x-show="s.createdQrCode" :src="s.createdQrCode" alt="Code QR du lien d’invitation"
                             class="h-24 w-24 rounded-lg bg-white p-1">
                         <div class="flex flex-col gap-2">
@@ -808,10 +792,12 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                                 <i class="fa-solid fa-download"></i>
                                 Télécharger le QR
                             </button>
-                            <span x-show="s.qrDownloaded" class="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                            <span x-show="s.qrDownloaded"
+                                class="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                                 <i class="fa-solid fa-check mr-1"></i> QR téléchargé
                             </span>
-                            <span x-show="s.createdQrCode" class="max-w-32 text-[10px] leading-4 text-slate-500 dark:text-slate-400">
+                            <span x-show="s.createdQrCode"
+                                class="max-w-32 text-[10px] leading-4 text-slate-500 dark:text-slate-400">
                                 Téléchargement disponible une seule fois. Le QR n’est pas stocké sur le serveur.
                             </span>
                         </div>
@@ -831,7 +817,8 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                 </select>
 
                 <div class="relative min-w-[180px] flex-1">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                    <i
+                        class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
                     <input type="search" x-model="s.filters.q" @input.debounce.300ms="s.applyFilters()"
                         placeholder="Rechercher…" aria-label="Rechercher"
                         class="w-full rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
@@ -840,7 +827,8 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                 <select x-model="s.filters.status" @change="s.applyFilters()" aria-label="Statut"
                     class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                     <template x-for="opt in s.statusOptions" :key="opt.value">
-                        <option :value="opt.value" x-text="opt.label" :selected="opt.value === s.filters.status"></option>
+                        <option :value="opt.value" x-text="opt.label" :selected="opt.value === s.filters.status">
+                        </option>
                     </template>
                 </select>
 
@@ -880,9 +868,11 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                             </template>
                         </select>
                     </label>
-                    <label class="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 sm:col-span-3">
+                    <label
+                        class="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 sm:col-span-3">
                         Nom du lien (facultatif)
-                        <input type="text" maxlength="100" x-model="s.form.label" placeholder="Ex. : Promo 2026, équipe marketing…"
+                        <input type="text" maxlength="100" x-model="s.form.label"
+                            placeholder="Ex. : Promo 2026, équipe marketing…"
                             class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                     </label>
                     <label class="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -890,7 +880,8 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                         <select x-model.number="s.form.ttl_minutes"
                             class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                             <template x-for="p in s.ttlPresets" :key="p.value">
-                                <option :value="p.value" x-text="p.label" :selected="p.value === s.form.ttl_minutes"></option>
+                                <option :value="p.value" x-text="p.label" :selected="p.value === s.form.ttl_minutes">
+                                </option>
                             </template>
                         </select>
                     </label>
@@ -904,12 +895,15 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                     <div class="flex items-end text-xs text-slate-500 dark:text-slate-400">
                         <span x-show="s.form.account_type === 'existing'"
                             x-text="s.form.emails.trim() ? 'Lien réservé aux adresses listées.' : 'Lien pour les comptes déjà existants.'"></span>
-                        <span x-show="s.form.account_type === 'create_account'">Le lien permet de créer un compte avec le rôle choisi et expire après le nombre d’utilisations indiqué. La restriction par e-mail est réservée aux comptes existants.</span>
+                        <span x-show="s.form.account_type === 'create_account'">Le lien permet de créer un compte avec
+                            le rôle choisi et expire après le nombre d’utilisations indiqué. La restriction par e-mail
+                            est réservée aux comptes existants.</span>
                     </div>
                     <label x-show="s.form.account_type === 'existing'"
                         class="flex flex-col gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 sm:col-span-3">
                         Restreindre à des e-mails (facultatif)
-                        <textarea rows="2" x-model="s.form.emails" placeholder="Une adresse par ligne, ou séparées par des virgules"
+                        <textarea rows="2" x-model="s.form.emails"
+                            placeholder="Une adresse par ligne, ou séparées par des virgules"
                             class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"></textarea>
                     </label>
                 </div>
@@ -925,7 +919,8 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
             </div>
 
             <!-- ═════════ Barre de sélection ═════════ -->
-            <div x-show="s.currentRows.length > 0" class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <div x-show="s.currentRows.length > 0"
+                class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span><span x-text="s.selected.length"></span> sélectionné(s) sur <span x-text="s.total"></span></span>
                 <div class="flex items-center gap-2">
                     <button type="button" @click="s.toggleAll()"
@@ -933,7 +928,8 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                         <i class="fa-solid fa-check-double mr-1"></i>
                         <span x-text="s.allSelected ? 'Tout désélectionner' : 'Tout sélectionner (page)'"></span>
                     </button>
-                    <button type="button" x-show="s.selected.length > 0" @click="s.bulkDelete()" :disabled="s.busyId !== null"
+                    <button type="button" x-show="s.selected.length > 0" @click="s.bulkDelete()"
+                        :disabled="s.busyId !== null"
                         class="rounded-lg bg-red-600 px-2.5 py-1.5 font-semibold text-white hover:bg-red-700 disabled:opacity-50">
                         <i class="fa-solid fa-trash mr-1"></i>Supprimer (<span x-text="s.selected.length"></span>)
                     </button>
@@ -949,16 +945,20 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                 <i class="fa-solid mb-3 text-3xl text-slate-300 dark:text-slate-600"
                     :class="s.tab === 'requests' ? 'fa-inbox' : 'fa-link-slash'"></i>
                 <p class="text-sm text-slate-500 dark:text-slate-400"
-                    x-text="s.tab === 'requests' ? 'Aucune demande d’adhésion pour ce filtre.' : 'Aucun lien d’invitation pour ce filtre.'"></p>
+                    x-text="s.tab === 'requests' ? 'Aucune demande d’adhésion pour ce filtre.' : 'Aucun lien d’invitation pour ce filtre.'">
+                </p>
             </div>
 
             <!-- ═════════ DEMANDES ═════════ -->
-            <div x-show="s.tab === 'requests' && s.requests.length > 0" class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <div x-show="s.tab === 'requests' && s.requests.length > 0"
+                class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-700">
-                    <thead class="bg-slate-50 text-left text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <thead
+                        class="bg-slate-50 text-left text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         <tr>
                             <th class="w-10 px-3 py-2">
-                                <input type="checkbox" :checked="s.allSelected" @change="s.toggleAll()" aria-label="Tout sélectionner"
+                                <input type="checkbox" :checked="s.allSelected" @change="s.toggleAll()"
+                                    aria-label="Tout sélectionner"
                                     class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
                             </th>
                             <th class="px-3 py-2">Demandeur</th>
@@ -978,18 +978,21 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                                 </td>
                                 <td class="px-3 py-2">
                                     <div class="flex items-center gap-2">
-                                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-semibold uppercase text-white"
+                                        <span
+                                            class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-semibold uppercase text-white"
                                             x-text="(r.name || '?').charAt(0)"></span>
                                         <span class="font-medium text-slate-900 dark:text-slate-100"
                                             x-text="r.name || ('Utilisateur n° ' + r.user_id)"></span>
                                     </div>
                                 </td>
                                 <td x-show="s.scope === 'all'" class="px-3 py-2">
-                                    <span class="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
+                                    <span
+                                        class="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
                                         x-text="r.group_name || ('Groupe n° ' + r.group_id)"></span>
                                 </td>
                                 <td class="max-w-xs px-3 py-2">
-                                    <div class="truncate text-slate-600 dark:text-slate-300" :title="r.message" x-text="r.message || '—'"></div>
+                                    <div class="truncate text-slate-600 dark:text-slate-300" :title="r.message"
+                                        x-text="r.message || '—'"></div>
                                 </td>
                                 <td class="px-3 py-2">
                                     <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
@@ -1001,20 +1004,21 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                                     <div class="flex justify-end gap-1">
                                         <template x-if="r.status === 'pending'">
                                             <div class="flex gap-1">
-                                                <button type="button" @click="s.review(r, 'approve')" :disabled="s.busyId !== null"
-                                                    title="Accepter" aria-label="Accepter"
+                                                <button type="button" @click="s.review(r, 'approve')"
+                                                    :disabled="s.busyId !== null" title="Accepter" aria-label="Accepter"
                                                     class="flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10">
-                                                    <i class="fa-solid" :class="s.busyId === 'r' + r.id ? 'fa-circle-notch fa-spin' : 'fa-check'"></i>
+                                                    <i class="fa-solid"
+                                                        :class="s.busyId === 'r' + r.id ? 'fa-circle-notch fa-spin' : 'fa-check'"></i>
                                                 </button>
-                                                <button type="button" @click="s.review(r, 'reject')" :disabled="s.busyId !== null"
-                                                    title="Refuser" aria-label="Refuser"
+                                                <button type="button" @click="s.review(r, 'reject')"
+                                                    :disabled="s.busyId !== null" title="Refuser" aria-label="Refuser"
                                                     class="flex h-8 w-8 items-center justify-center rounded-lg text-amber-600 hover:bg-amber-50 disabled:opacity-50 dark:text-amber-300 dark:hover:bg-amber-500/10">
                                                     <i class="fa-solid fa-xmark"></i>
                                                 </button>
                                             </div>
                                         </template>
-                                        <button type="button" @click="s.deleteOne('request', r)" :disabled="s.busyId !== null"
-                                            title="Supprimer" aria-label="Supprimer"
+                                        <button type="button" @click="s.deleteOne('request', r)"
+                                            :disabled="s.busyId !== null" title="Supprimer" aria-label="Supprimer"
                                             class="flex h-8 w-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-500/10">
                                             <i class="fa-solid fa-trash"></i>
                                         </button>
@@ -1027,12 +1031,15 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
             </div>
 
             <!-- ═════════ LIENS ═════════ -->
-            <div x-show="s.tab === 'invitations' && s.invitations.length > 0" class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <div x-show="s.tab === 'invitations' && s.invitations.length > 0"
+                class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                 <table class="min-w-full text-sm">
-                    <thead class="bg-slate-50 text-left text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <thead
+                        class="bg-slate-50 text-left text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         <tr>
                             <th class="w-10 px-3 py-2">
-                                <input type="checkbox" :checked="s.allSelected" @change="s.toggleAll()" aria-label="Tout sélectionner"
+                                <input type="checkbox" :checked="s.allSelected" @change="s.toggleAll()"
+                                    aria-label="Tout sélectionner"
                                     class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
                             </th>
                             <th x-show="s.scope === 'all'" class="px-3 py-2">Groupe</th>
@@ -1053,22 +1060,26 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                                         class="rounded border-slate-300 text-violet-600 focus:ring-violet-500">
                                 </td>
                                 <td x-show="s.scope === 'all'" class="px-3 py-2">
-                                    <span class="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
+                                    <span
+                                        class="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
                                         x-text="i.group_name || ('Groupe n° ' + i.group_id)"></span>
                                 </td>
                                 <td class="px-3 py-2">
                                     <div class="flex items-center gap-2">
-                                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full" :class="s.statusMeta(i.status).icon_class">
+                                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full"
+                                            :class="s.statusMeta(i.status).icon_class">
                                             <i class="fa-solid text-xs" :class="s.statusMeta(i.status).icon"></i>
                                         </span>
                                         <div class="min-w-0">
                                             <div class="truncate font-medium text-slate-900 dark:text-slate-100"
                                                 x-text="i.label || ('Lien n° ' + i.id)"></div>
-                                            <div x-show="i.restricted" class="text-xs text-amber-700 dark:text-amber-300">
+                                            <div x-show="i.restricted"
+                                                class="text-xs text-amber-700 dark:text-amber-300">
                                                 <i class="fa-solid fa-lock text-[10px]"></i>
                                                 <span x-text="i.emails.length + ' e-mail(s)'"></span>
                                             </div>
-                                            <div x-show="i.registration_role" class="text-xs text-indigo-700 dark:text-indigo-300"
+                                            <div x-show="i.registration_role"
+                                                class="text-xs text-indigo-700 dark:text-indigo-300"
                                                 x-text="'Création de compte · ' + i.registration_role"></div>
                                         </div>
                                     </div>
@@ -1078,9 +1089,12 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                                         :class="s.statusMeta(i.status).badge" x-text="s.statusLabel(i.status)"></span>
                                 </td>
                                 <td class="min-w-[110px] px-3 py-2 text-slate-600 dark:text-slate-300">
-                                    <span x-text="i.max_uses === null ? (i.uses_count + ' utilisation(s)') : (i.uses_count + ' / ' + i.max_uses)"></span>
-                                    <div x-show="i.max_uses !== null" class="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
-                                        role="progressbar" :aria-valuenow="i.uses_count" aria-valuemin="0" :aria-valuemax="i.max_uses">
+                                    <span
+                                        x-text="i.max_uses === null ? (i.uses_count + ' utilisation(s)') : (i.uses_count + ' / ' + i.max_uses)"></span>
+                                    <div x-show="i.max_uses !== null"
+                                        class="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                                        role="progressbar" :aria-valuenow="i.uses_count" aria-valuemin="0"
+                                        :aria-valuemax="i.max_uses">
                                         <div class="h-full rounded-full transition-all"
                                             :class="i.uses_count >= i.max_uses ? 'bg-amber-500' : 'bg-indigo-500'"
                                             :style="`width:${s.usagePercent(i)}%`"></div>
@@ -1090,22 +1104,25 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                                     x-text="s.relative(i.expires_at)" :title="s.formatDate(i.expires_at)"></td>
                                 <td class="px-3 py-2">
                                     <div class="flex justify-end gap-0.5">
-                                        <button type="button" @click="s.toggleDetails(i)" title="Détails" aria-label="Détails"
-                                            :aria-expanded="(s.expandedId === i.id).toString()"
+                                        <button type="button" @click="s.toggleDetails(i)" title="Détails"
+                                            aria-label="Détails" :aria-expanded="(s.expandedId === i.id).toString()"
                                             class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
-                                            <i class="fa-solid" :class="s.expandedId === i.id ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                                            <i class="fa-solid"
+                                                :class="s.expandedId === i.id ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                                         </button>
-                                        <button type="button" @click="s.duplicate(i)" title="Réutiliser ces réglages" aria-label="Réutiliser ces réglages"
+                                        <button type="button" @click="s.duplicate(i)" title="Réutiliser ces réglages"
+                                            aria-label="Réutiliser ces réglages"
                                             class="flex h-8 w-8 items-center justify-center rounded-lg text-indigo-600 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-500/10">
                                             <i class="fa-regular fa-clone"></i>
                                         </button>
-                                        <button type="button" x-show="i.status === 'active'" @click="s.revoke(i)" :disabled="s.busyId !== null"
-                                            title="Révoquer" aria-label="Révoquer"
+                                        <button type="button" x-show="i.status === 'active'" @click="s.revoke(i)"
+                                            :disabled="s.busyId !== null" title="Révoquer" aria-label="Révoquer"
                                             class="flex h-8 w-8 items-center justify-center rounded-lg text-amber-600 hover:bg-amber-50 disabled:opacity-50 dark:text-amber-300 dark:hover:bg-amber-500/10">
-                                            <i class="fa-solid" :class="s.busyId === 'i' + i.id ? 'fa-circle-notch fa-spin' : 'fa-ban'"></i>
+                                            <i class="fa-solid"
+                                                :class="s.busyId === 'i' + i.id ? 'fa-circle-notch fa-spin' : 'fa-ban'"></i>
                                         </button>
-                                        <button type="button" @click="s.deleteOne('invitation', i)" :disabled="s.busyId !== null"
-                                            title="Supprimer" aria-label="Supprimer"
+                                        <button type="button" @click="s.deleteOne('invitation', i)"
+                                            :disabled="s.busyId !== null" title="Supprimer" aria-label="Supprimer"
                                             class="flex h-8 w-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-500/10">
                                             <i class="fa-solid fa-trash"></i>
                                         </button>
@@ -1119,28 +1136,34 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                                     <dl class="grid gap-2 text-xs sm:grid-cols-3">
                                         <div>
                                             <dt class="text-slate-500 dark:text-slate-400">Créé le</dt>
-                                            <dd class="text-slate-800 dark:text-slate-100" x-text="s.formatDate(i.created_at)"></dd>
+                                            <dd class="text-slate-800 dark:text-slate-100"
+                                                x-text="s.formatDate(i.created_at)"></dd>
                                         </div>
                                         <div>
                                             <dt class="text-slate-500 dark:text-slate-400">Expire le</dt>
-                                            <dd class="text-slate-800 dark:text-slate-100" x-text="s.formatDate(i.expires_at)"></dd>
+                                            <dd class="text-slate-800 dark:text-slate-100"
+                                                x-text="s.formatDate(i.expires_at)"></dd>
                                         </div>
                                         <div>
                                             <dt class="text-slate-500 dark:text-slate-400">Accès</dt>
                                             <dd class="text-slate-800 dark:text-slate-100"
-                                                x-text="i.restricted ? 'Adresses autorisées uniquement' : 'Toute personne connectée'"></dd>
+                                                x-text="i.restricted ? 'Adresses autorisées uniquement' : 'Toute personne connectée'">
+                                            </dd>
                                         </div>
                                         <div x-show="i.restricted" class="sm:col-span-3">
                                             <dt class="mb-1 text-slate-500 dark:text-slate-400">Adresses autorisées</dt>
                                             <dd class="flex flex-wrap gap-1.5">
                                                 <template x-for="mail in i.emails" :key="mail">
-                                                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-200" x-text="mail"></span>
+                                                    <span
+                                                        class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                                        x-text="mail"></span>
                                                 </template>
                                             </dd>
                                         </div>
                                     </dl>
                                     <p class="mt-2 text-[11px] text-slate-400 dark:text-slate-500">
-                                        Le lien en clair n’est jamais conservé : pour en obtenir un nouveau, générez-en un autre.
+                                        Le lien en clair n’est jamais conservé : pour en obtenir un nouveau, générez-en
+                                        un autre.
                                     </p>
                                 </td>
                             </tr>
@@ -1150,16 +1173,20 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
             </div>
 
             <!-- ═════════ Pagination ═════════ -->
-            <div x-show="s.total > 0" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+            <div x-show="s.total > 0"
+                class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
                 <div class="text-xs text-slate-500 dark:text-slate-400">
                     Page <span x-text="s.page"></span> / <span x-text="s.lastPage"></span>
                     — <span x-text="s.total"></span> élément(s)
                 </div>
                 <div class="flex items-center gap-1">
                     <button type="button" @click="s.goTo(1)" :disabled="s.page <= 1" aria-label="Première page"
-                        class="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600 dark:text-slate-200"><i class="fa-solid fa-angles-left"></i></button>
-                    <button type="button" @click="s.goTo(s.page - 1)" :disabled="s.page <= 1" aria-label="Page précédente"
-                        class="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600 dark:text-slate-200"><i class="fa-solid fa-angle-left"></i></button>
+                        class="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600 dark:text-slate-200"><i
+                            class="fa-solid fa-angles-left"></i></button>
+                    <button type="button" @click="s.goTo(s.page - 1)" :disabled="s.page <= 1"
+                        aria-label="Page précédente"
+                        class="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600 dark:text-slate-200"><i
+                            class="fa-solid fa-angle-left"></i></button>
                     <select x-model.number="s.perPage" @change="s.applyFilters()" aria-label="Éléments par page"
                         class="rounded border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
                         <option value="10">10 / page</option>
@@ -1167,10 +1194,14 @@ $selectableGroupPermissionIds = array_values(array_diff($allGroupPermissionIds, 
                         <option value="50">50 / page</option>
                         <option value="100">100 / page</option>
                     </select>
-                    <button type="button" @click="s.goTo(s.page + 1)" :disabled="s.page >= s.lastPage" aria-label="Page suivante"
-                        class="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600 dark:text-slate-200"><i class="fa-solid fa-angle-right"></i></button>
-                    <button type="button" @click="s.goTo(s.lastPage)" :disabled="s.page >= s.lastPage" aria-label="Dernière page"
-                        class="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600 dark:text-slate-200"><i class="fa-solid fa-angles-right"></i></button>
+                    <button type="button" @click="s.goTo(s.page + 1)" :disabled="s.page >= s.lastPage"
+                        aria-label="Page suivante"
+                        class="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600 dark:text-slate-200"><i
+                            class="fa-solid fa-angle-right"></i></button>
+                    <button type="button" @click="s.goTo(s.lastPage)" :disabled="s.page >= s.lastPage"
+                        aria-label="Dernière page"
+                        class="rounded border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600 dark:text-slate-200"><i
+                            class="fa-solid fa-angles-right"></i></button>
                 </div>
             </div>
         </div>

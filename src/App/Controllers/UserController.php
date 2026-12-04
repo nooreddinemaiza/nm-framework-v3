@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\UserSession;
 use App\Models\UserStats;
+use App\Services\Settings\PublicRegistrationGroupSettingsService;
 use Core\Debug\Debug;
 use Core\Events\EventDispatcher;
 use Core\Exceptions\Http\FailedProcessingException;
@@ -39,7 +40,8 @@ final class UserController extends Controller
         private readonly ViewFactory $factory,
         private readonly SessionInterface $session,
         private readonly Hasher $hasher,
-        private readonly EventDispatcher $eventDispatcher
+        private readonly EventDispatcher $eventDispatcher,
+        private readonly PublicRegistrationGroupSettingsService $publicRegistrationSettings,
     ) {}
     public function view(Request $request): Response
     {
@@ -59,6 +61,7 @@ final class UserController extends Controller
         $groupManagementGroups = $this->canViewUserGroups($user)
             ? $this->manageableGroups($user)
             : [];
+        $publicRegistration = $this->publicRegistrationSettings->viewData();
         $this->data = array_merge([
             self::TOKEN_NAME => $this->csrfManager->generateToken(),
             'errors' => [],
@@ -76,6 +79,10 @@ final class UserController extends Controller
             ),
             'can_view_user_groups' => $this->canViewUserGroups($user),
             'can_edit_user_groups' => $this->canEditUserGroups($user),
+            'can_manage_public_registration' => $user->isSuper(),
+            'can_manage_public_registration_group' => $user->isSuper()
+                || $user->hasPermission(Permission::SINGLE_ADMIN_PUBLIC_REGISTRATION_GROUP),
+            'public_registration_settings' => $publicRegistration,
             'initial_search' => $initialSearch,
             'title' => 'Tableau de bord',
             'user' => $user,
@@ -91,6 +98,73 @@ final class UserController extends Controller
         ], $this->data);
         $this->session->removeFlash();
         return new Response($this->factory->renderWithLayout('app', 'dashboard', $this->data));
+    }
+
+    public function savePublicRegistration(Request $request): Response
+    {
+        $user = $this->user(true);
+        $canManageGroup = $user->isSuper()
+            || $user->hasPermission(Permission::SINGLE_ADMIN_PUBLIC_REGISTRATION_GROUP);
+        if (!$canManageGroup) {
+            return $this->jsonResponse([
+                'success' => false,
+                'errors' => 'Vous ne pouvez pas modifier les paramètres d’inscription publique.',
+            ], 403);
+        }
+
+        $submitted = $request->isJson() ? $request->json() : $request->request->all();
+        if (!$user->isSuper() && array_key_exists('enabled', $submitted)) {
+            return $this->jsonResponse([
+                'success' => false,
+                'errors' => 'Seul le super-administrateur peut activer ou désactiver l’inscription publique.',
+            ], 403);
+        }
+
+        try {
+            $rules = ['group_id' => 'required|integer|min:0'];
+            if (array_key_exists('enabled', $submitted)) {
+                $rules['enabled'] = 'required|in:0,1';
+            }
+            $validated = $this->validatePost(
+                $submitted,
+                ['group_id', 'enabled'],
+                $rules,
+                csrf_validate: false,
+            );
+            $groupId = (int) $validated['group_id'];
+            $enabled = null;
+            if ($validated->has('enabled')) {
+                $enabled = (string) $validated['enabled'] === '1';
+                $this->publicRegistrationSettings->saveConfiguration($groupId, $enabled);
+            } else {
+                $this->publicRegistrationSettings->save($groupId);
+            }
+
+            $responseData = ['group_id' => $groupId];
+            if ($enabled !== null) {
+                $responseData['enabled'] = $enabled;
+            }
+            return $this->jsonResponse([
+                'success' => true,
+                'message' => 'Les paramètres d’inscription publique ont été enregistrés.',
+                'data' => $responseData,
+            ]);
+        } catch (InputErrorException $exception) {
+            return $this->jsonResponse([
+                'success' => false,
+                'errors' => $exception->getErrors() ?: $exception->getMessage(),
+            ], 422);
+        } catch (InvalidCredentianlsException $exception) {
+            return $this->jsonResponse([
+                'success' => false,
+                'errors' => $exception->getErrors() ?: $exception->getMessage(),
+            ], 422);
+        } catch (FailedProcessingException $exception) {
+            return $this->jsonResponse([
+                'success' => false,
+                'errors' => $exception->getMessage(),
+            ], 500);
+        }
     }
     private function getPermissions(User $user)
     {

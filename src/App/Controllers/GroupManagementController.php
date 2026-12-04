@@ -247,7 +247,8 @@ final class GroupManagementController extends Controller
             $counts = GroupJoinRequest::table()
                 ->whereIn('group_id', $groupIds)
                 ->where('status', '=', GroupJoinRequest::STATUS_PENDING)
-                ->selectRaw('group_id, COUNT(*) as aggregate')
+                ->select('group_id')
+                ->selectRaw('COUNT(*) as aggregate')
                 ->groupBy('group_id')
                 ->get();
             foreach ($counts as $row) {
@@ -1189,6 +1190,9 @@ final class GroupManagementController extends Controller
         $user = $this->requireUser();
         $csrfManager = new CsrfTokenManager($this->session, 'csrf_token');
         $permissions = $user->effectivePermissions('string');
+        $messages = $this->session->getFlashMessages('message');
+        $variants = $this->session->getFlashMessages('variant');
+        $this->session->removeFlash();
 
         return $this->factory->renderWithLayout('app', 'dashboard', array_merge([
             'title' => 'Gestion des groupes',
@@ -1197,6 +1201,8 @@ final class GroupManagementController extends Controller
             'navelements' => \App\Helpers\NavbarFactory::navbar($user),
             'admin_permissions' => $permissions,
             'errors' => [],
+            'messages' => $messages,
+            'variant' => $variants,
             'content_name' => 'dashboard.group-management',
         ], $data));
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Settings;
 
-use App\Models\Group;
 use Core\Config\Contracts\EnvironmentInterface;
 use Core\Exceptions\Http\FailedProcessingException;
 use Core\Exceptions\InputErrorException;
@@ -16,6 +15,8 @@ use Core\Exceptions\InputErrorException;
  */
 final class ApplicationSettingsService
 {
+    private const DEFAULT_LOGO_URL = '/assets/image/logo.png';
+    private const LOGO_PATTERN = '#^/assets/image/application-logo-[a-f0-9]{24}\.(?:jpg|png|gif|webp)$#i';
     private const ENVIRONMENTS = ['local', 'staging', 'production'];
     private const SAME_SITE = ['Lax', 'Strict', 'None'];
 
@@ -27,13 +28,14 @@ final class ApplicationSettingsService
     /**
      * Données attendues par application-settings.view.php.
      *
-     * @return array{application: array<string, mixed>, configured: bool}
+     * @return array{application: array<string, mixed>, application_logo: string, configured: bool}
      */
     public function viewData(): array
     {
         $e = $this->environment;
 
         return [
+            'application_logo' => $this->logoUrl(),
             'application' => [
                 'name' => (string) $e->get('APP_NAME', ''),
                 'slogan' => (string) $e->get('APP_SLOGAN', ''),
@@ -48,10 +50,37 @@ final class ApplicationSettingsService
                 'session_secure_cookie' => $e->getBool('SESSION_SECURE_COOKIE', false),
                 'session_domain' => (string) $e->get('SESSION_DOMAIN', ''),
                 'public_views_version' => $e->get('PUBLIC_VIEWS_VERSION', 'v2'),
-                'public_registration_enabled' => $e->getBool('PUBLIC_REGISTRATION_ENABLED', false),
             ],
             'configured' => $e->has('APP_SET'),
         ];
+    }
+
+    public function logoUrl(): string
+    {
+        $logo = trim((string) $this->environment->get('APP_LOGO', ''));
+
+        return preg_match(self::LOGO_PATTERN, $logo) === 1 ? $logo : self::DEFAULT_LOGO_URL;
+    }
+
+    public function uploadedLogoFilename(): ?string
+    {
+        $logo = $this->logoUrl();
+        if (preg_match('#^/assets/image/(application-logo-[a-f0-9]{24}\.(?:jpg|png|gif|webp))$#i', $logo, $matches) !== 1) {
+            return null;
+        }
+
+        return $matches[1];
+    }
+
+    public function saveLogo(string $logoUrl): void
+    {
+        if (preg_match(self::LOGO_PATTERN, $logoUrl) !== 1) {
+            throw new InputErrorException(errors: ['logo' => 'Le chemin du logo est invalide.']);
+        }
+
+        if (!$this->environment->merge(['APP_LOGO' => $logoUrl])->save()) {
+            throw new FailedProcessingException('Impossible d’enregistrer le logo de l’application.');
+        }
     }
 
     /**
@@ -77,7 +106,6 @@ final class ApplicationSettingsService
         $secure = filter_var($values['session_secure_cookie'] ?? false, FILTER_VALIDATE_BOOL);
         $domain = strtolower(trim((string) ($values['session_domain'] ?? '')));
         $publicViewsVersion = trim((string) ($values['public_views_version'] ?? 'v2'));
-        $publicRegistrationEnabled = filter_var($values['public_registration_enabled'] ?? false, FILTER_VALIDATE_BOOL);
 
         $errors = [];
 
@@ -129,13 +157,6 @@ final class ApplicationSettingsService
         if (!in_array($publicViewsVersion, ['v1', 'v2'], true)) {
             $errors['public_views_version'] = 'La version des vues publiques est invalide.';
         }
-        if ($publicRegistrationEnabled) {
-            $groupId = (int) $this->environment->get('PUBLIC_REGISTRATION_GROUP_ID', 0);
-            if ($groupId <= 0 || Group::find($groupId) === null) {
-                $errors['public_registration_enabled'] = 'Choisissez d’abord un groupe valide dans la gestion des groupes.';
-            }
-        }
-
         if ($errors !== []) {
             throw new InputErrorException(errors: $errors);
         }
@@ -157,7 +178,6 @@ final class ApplicationSettingsService
             'SESSION_SECURE_COOKIE' => $secure ? 'true' : 'false',
             'SESSION_DOMAIN' => $domain,
             'PUBLIC_VIEWS_VERSION' => $publicViewsVersion,
-            'PUBLIC_REGISTRATION_ENABLED' => $publicRegistrationEnabled ? 'true' : 'false',
         ])->save();
 
         if (!$saved) {

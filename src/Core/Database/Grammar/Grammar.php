@@ -25,9 +25,13 @@ abstract class Grammar implements GrammarInterface
             return $identifier;
         }
 
-        // Les expressions déjà validées par SqlValidator (fonctions, CASE,
-        // alias "AS", opérations arithmétiques) ne sont pas des identifiants
-        // simples : on ne les ré-échappe pas pour ne pas casser leur syntaxe.
+        $aliasedIdentifier = $this->wrapAliasedIdentifier($identifier);
+        if ($aliasedIdentifier !== null) {
+            return $aliasedIdentifier;
+        }
+
+        // Les expressions déjà validées par SqlValidator restent intactes;
+        // les alias simples ont été séparés et échappés plus haut.
         if (preg_match('/[\s()+\-*\/%]/', $identifier)) {
             return $identifier;
         }
@@ -41,6 +45,20 @@ abstract class Grammar implements GrammarInterface
 
         return implode('.', $segments);
     }
+
+    protected function wrapAliasedIdentifier(string $identifier): ?string
+    {
+        if (preg_match(
+            '/^([A-Za-z_][A-Za-z0-9_$]*(?:\.[A-Za-z_][A-Za-z0-9_$]*)*)\s+(?:AS\s+)?([A-Za-z_][A-Za-z0-9_$]*)$/i',
+            trim($identifier),
+            $matches,
+        ) !== 1) {
+            return null;
+        }
+
+        return $this->wrapIdentifier($matches[1]) . ' AS ' . $this->wrapIdentifier($matches[2]);
+    }
+
     private function compileEmptyWhere(array $where): string
     {
         $col = $this->wrapIdentifier($where['column']);

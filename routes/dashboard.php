@@ -51,6 +51,10 @@ $router->prefix('dashboard/')
             return $assetManager->respond($request, $type, $filename);
         });
 
+        $router->controller(UserController::class)
+            ->middleware(CsrfMiddleware::class)
+            ->post('public-registration', 'savePublicRegistration');
+
         // --- Utilisateurs ---
         $router->prefix('users')
             ->controller(UserController::class)
@@ -65,6 +69,7 @@ $router->prefix('dashboard/')
             $router->get('', 'view');
 
             $router->middleware(CsrfMiddleware::class)->postGroup([
+                '/public-registration' => 'savePublicRegistration',
                 '/notify-all' => 'notifyBroadcast',
                 '/notify' => 'notify',
                 '/permissions-edit' => 'editPermissions',
@@ -203,7 +208,6 @@ $router->prefix('dashboard/')
                     '/users' => 'users',
                     '/admin-candidates' => 'adminCandidates',
                     '/public' => 'publicGroup',
-                    '/public-registration-group' => 'savePublicRegistrationGroup',
                 ]);
 
             $router->controller(GroupManagementController::class)
@@ -221,6 +225,7 @@ $router->prefix('dashboard/')
                     '/image' => 'updateImage',
                     '/image-delete' => 'deleteImage',
                     '/transfer' => 'transferOwnership',
+                    '/public-registration-group' => 'savePublicRegistrationGroup',
                 ]);
 
             $router->controller(\App\Controllers\GroupInvitationController::class)
@@ -511,6 +516,7 @@ $router->prefix('dashboard/')
                 $router->get('', 'view');
                 $router->post('', 'save');
                 $router->post('/console-credentials', 'rotateConsoleCredentials');
+                $router->middleware(CsrfMiddleware::class)->post('/logo', 'uploadLogo');
             });
 
             // Maintenance

@@ -71,11 +71,17 @@ Les écrans et opérations de l'assistant d'installation et du tableau de bord
 constituent les sources de référence pour les réglages disponibles dans la
 version déployée.
 
-L’activation de l’inscription publique se règle dans les paramètres de
-l’application. Le groupe de destination se choisit dans la gestion des groupes.
-Le super-admin peut toujours le modifier ; un administrateur peut également y
-accéder si le droit individuel `public_registration.group.manage` lui est
-attribué. Ce droit ne peut être accordé qu’à un seul administrateur à la fois.
+L’activation de l’inscription publique se règle dans la gestion des
+utilisateurs et reste réservée au super-admin. Le groupe de destination se
+choisit dans la gestion des groupes. Le super-admin peut toujours le modifier ;
+un administrateur peut également y accéder si le droit individuel
+`public_registration.group.manage` lui est attribué. Ce droit ne peut être
+accordé qu’à un seul administrateur à la fois.
+
+Le logo de l’application se téléverse dans les informations générales des
+paramètres de l’application. Il est ensuite utilisé dans la navigation du site
+et du tableau de bord; le logo propre à la page d’accueil du framework reste
+inchangé.
 
 ## Fonctionnalités
 

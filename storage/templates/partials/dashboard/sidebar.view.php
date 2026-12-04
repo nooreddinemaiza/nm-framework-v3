@@ -2,6 +2,7 @@
     <?php
     $nav = $navelements ?? [];
     $activeNavTab = $activeNavTab ?? 'dashboard';
+    $applicationLogo = app()->get(\App\Services\Settings\ApplicationSettingsService::class)->logoUrl();
     ?>
 
     <x-nav
@@ -19,7 +20,8 @@
         <x-slot:brand>
             <div class="mr-2 flex min-w-0 items-center gap-2">
                 <a href="/" class="inline-flex shrink-0 items-center">
-                    <img src="/assets/image/logo.png" alt="Logo" class="h-6 w-auto object-contain sm:h-7">
+                    <img src="<?= htmlspecialchars($applicationLogo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                        alt="Logo" class="h-6 w-auto object-contain sm:h-7">
                 </a>
                 <span class="truncate font-semibold text-gray-900 dark:text-white" x-show="!collapsed" x-cloak>
                     Dashboard

@@ -12,6 +12,11 @@ final class SqliteGrammar extends Grammar
             return '*';
         }
 
+        $aliasedIdentifier = $this->wrapAliasedIdentifier($identifier);
+        if ($aliasedIdentifier !== null) {
+            return $aliasedIdentifier;
+        }
+
         if (preg_match('/[\s()+\-*\/%]/', trim($identifier))) {
             return $identifier;
         }

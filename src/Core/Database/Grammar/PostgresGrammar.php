@@ -12,6 +12,11 @@ final class PostgresGrammar extends Grammar
             return '*';
         }
 
+        $aliasedIdentifier = $this->wrapAliasedIdentifier($identifier);
+        if ($aliasedIdentifier !== null) {
+            return $aliasedIdentifier;
+        }
+
         return implode('.', array_map(
             static fn (string $segment): string => '"' . str_replace('"', '""', $segment) . '"',
             explode('.', $identifier)

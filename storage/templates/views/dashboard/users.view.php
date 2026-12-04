@@ -50,6 +50,10 @@ $include = "partials.dashboard.users.";
         'admin_permissions'=>$admin_permissions,
         'authorized_roles' => $authorized_roles,
         'can_view_user_groups' => $can_view_user_groups,
+        'public_registration_settings' => $public_registration_settings,
+        'can_manage_public_registration_group' => $can_manage_public_registration_group,
+        'can_manage_public_registration' => $can_manage_public_registration,
+        'return_to' => 'users',
         'group_management_groups' => $group_management_groups,
         ])
     </x-slot:components>
