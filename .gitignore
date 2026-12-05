@@ -28,7 +28,8 @@ service-account.json
 **/config.local.php
 **/database.local.php
 **/mail.local.php
-
+*application-logo*.png
+*application-logo*.jpg
 # Private keys and local databases
 *.pem
 *.key
@@ -87,3 +88,4 @@ __tests__/
 /tools/*.py
 /tools/**/*.py
 .gitignore
+.vscode/

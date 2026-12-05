@@ -122,6 +122,7 @@ final class NavbarFactory
             ], $permissions) !== []);
         $catalogServiceEnabled = in_array('inventory-service', $enabledServices, true);
         $articlesServiceEnabled = in_array('articles', $enabledServices, true);
+        $newsletterServiceEnabled = in_array('newsletter', $enabledServices, true);
         $pageManagementEnabled = in_array('page-management', $enabledServices, true);
         $canSeeSalesStatistics = $canSeeSales && $catalogServiceEnabled;
 
@@ -280,6 +281,9 @@ final class NavbarFactory
                 NavItem::link('Notifications', '/dashboard/notifications', 'notifications')
                     ->icon('bell')
                     ->when($canSeeAdminAreas && $canSeeNotifications),
+                NavItem::link('Newsletter', '/dashboard/newsletter', 'newsletter')
+                    ->icon('mail')
+                    ->when($canSeeAdminAreas && $is_super && $newsletterServiceEnabled),
                 NavItem::link('Conversations', '/dashboard/conversations/admin', 'conversations')
                     ->icon('conversations')
                     ->when($canSeeAdminAreas && $canSeeConversations),

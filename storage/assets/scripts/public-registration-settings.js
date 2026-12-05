@@ -27,13 +27,12 @@
                 ));
             },
 
-            get selectableGroups() {
-                if (!this.groupId || this.matchingGroups.some((group) => Number(group.id) === this.groupId)) {
-                    return this.matchingGroups;
-                }
+            get selectedGroup() {
+                return this.groups.find((group) => Number(group.id) === this.groupId) || null;
+            },
 
-                const selected = this.groups.find((group) => Number(group.id) === this.groupId);
-                return selected ? [selected, ...this.matchingGroups] : this.matchingGroups;
+            selectGroup(groupId) {
+                this.groupId = Number(groupId);
             },
 
             async save() {

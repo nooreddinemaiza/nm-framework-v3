@@ -7,6 +7,13 @@
 <script src="/assets/js/nm-welcome.js" defer></script>
 @endpush
 @section('content')
+<?php
+$newsletterHomeSection = '';
+if (app()->has(\Core\Services\Registry\IndependentServiceManager::class)
+    && app()->get(\Core\Services\Registry\IndependentServiceManager::class)->isEnabled('newsletter')) {
+    $newsletterHomeSection = app()->get(\NM\Services\Newsletter\Services\NewsletterPublicSection::class)->render('home');
+}
+?>
 <main id="top" class="min-h-screen overflow-hidden bg-[#f7f9fc] font-[IBM_Plex_Sans,ui-sans-serif,sans-serif] text-slate-900 selection:bg-cyan-300/30 dark:bg-[#10141a] dark:text-[#e8edf2]">
     <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur-xl dark:border-white/10 dark:bg-[#10141a]/90">
         <div class="mx-auto flex min-h-[76px] max-w-7xl items-center justify-between gap-5 px-5 sm:px-8">
@@ -281,4 +288,5 @@
         </div>
     </footer>
 </main>
+    <?= $newsletterHomeSection ?>
 @endsection
